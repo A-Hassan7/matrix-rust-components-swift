@@ -1890,6 +1890,91 @@ public func FfiConverterTypeNotificationType_lower(_ value: NotificationType) ->
 
 
 /**
+ * The outcome of [`Encryption::accept_own_device`].
+ */
+
+public enum OwnDeviceAcceptance: Equatable, Hashable {
+    
+    /**
+     * The device has the expected key, and gets room keys from now on.
+     */
+    case accepted
+    /**
+     * Our user has no such device, not even according to the homeserver.
+     */
+    case unknownDevice
+    /**
+     * The device has another key. Nothing was changed.
+     */
+    case keyMismatch
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension OwnDeviceAcceptance: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeOwnDeviceAcceptance: FfiConverterRustBuffer {
+    typealias SwiftType = OwnDeviceAcceptance
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> OwnDeviceAcceptance {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .accepted
+        
+        case 2: return .unknownDevice
+        
+        case 3: return .keyMismatch
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: OwnDeviceAcceptance, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .accepted:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .unknownDevice:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .keyMismatch:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeOwnDeviceAcceptance_lift(_ buf: RustBuffer) throws -> OwnDeviceAcceptance {
+    return try FfiConverterTypeOwnDeviceAcceptance.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeOwnDeviceAcceptance_lower(_ value: OwnDeviceAcceptance) -> RustBuffer {
+    return FfiConverterTypeOwnDeviceAcceptance.lower(value)
+}
+
+
+
+/**
  * Status for the pagination on a cache.
  */
 

@@ -980,6 +980,17 @@ public enum CollectStrategy: Equatable, Hashable {
      * [MSC4153]: https://github.com/matrix-org/matrix-doc/pull/4153
      */
     case onlyTrustedDevices
+    /**
+     * Like [`CollectStrategy::ErrorOnVerifiedUserProblem`], except that an
+     * unsigned device of *our own* user is left out instead of causing an
+     * error.
+     *
+     * The device gets the keys again once it is signed. A device whose trust
+     * is set to [`LocalTrust::Ignored`] still gets them. Devices of other
+     * users are treated exactly as with
+     * [`CollectStrategy::ErrorOnVerifiedUserProblem`].
+     */
+    case errorOnVerifiedUserProblemExcludeOwnUnsigned
 
 
 
@@ -1009,6 +1020,8 @@ public struct FfiConverterTypeCollectStrategy: FfiConverterRustBuffer {
         
         case 4: return .onlyTrustedDevices
         
+        case 5: return .errorOnVerifiedUserProblemExcludeOwnUnsigned
+        
         default: throw UniffiInternalError.unexpectedEnumCase
         }
     }
@@ -1031,6 +1044,10 @@ public struct FfiConverterTypeCollectStrategy: FfiConverterRustBuffer {
         
         case .onlyTrustedDevices:
             writeInt(&buf, Int32(4))
+        
+        
+        case .errorOnVerifiedUserProblemExcludeOwnUnsigned:
+            writeInt(&buf, Int32(5))
         
         }
     }
