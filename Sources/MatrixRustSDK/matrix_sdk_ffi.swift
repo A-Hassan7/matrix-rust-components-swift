@@ -1754,7 +1754,8 @@ public protocol ClientProtocol: AnyObject, Sendable {
      * message that blocked its room's send queue is retried or removed.
      *
      * What waits behind that message and was queued longer ago than `max_age`
-     * is marked as failed too, and must be retried or removed on its own.
+     * is marked as failed too, and must be retried or removed on its own. This
+     * only holds for messages, not for edits, reactions, votes and the like.
      * `None`, the default, means that there is no limit.
      */
     func setSendQueueMaxWaitingAge(maxAge: TimeInterval?) 
@@ -4413,7 +4414,8 @@ open func setPusher(identifiers: PusherIdentifiers, kind: PusherKind, appDisplay
      * message that blocked its room's send queue is retried or removed.
      *
      * What waits behind that message and was queued longer ago than `max_age`
-     * is marked as failed too, and must be retried or removed on its own.
+     * is marked as failed too, and must be retried or removed on its own. This
+     * only holds for messages, not for edits, reactions, votes and the like.
      * `None`, the default, means that there is no limit.
      */
 open func setSendQueueMaxWaitingAge(maxAge: TimeInterval?)  {try! rustCall() {
@@ -6383,14 +6385,17 @@ public protocol EncryptionProtocol: AnyObject, Sendable {
      * unsigned devices of our own user and of nobody else, and return how many
      * there were.
      *
-     * Messages that wait behind them are sent too. A send queue that is
-     * disabled stays so, and sends them once it is enabled.
+     * Messages that wait behind them are sent too, unless they're older than
+     * `max_age`: those are marked as failed. A send queue that is disabled
+     * stays so, and sends them once it is enabled.
      *
      * # Arguments
      *
      * * `max_age` - Messages that were queued longer ago than this are left as
      * they are, and so is what waits behind them, whatever its age. They can
-     * still be retried one by one with their send handle.
+     * still be retried one by one with their send handle. What isn't a
+     * message, such as an edit, a reaction or a vote, is retried whatever
+     * its age.
      */
     func retryMessagesBlockedByOwnDevices(maxAge: TimeInterval) async throws  -> UInt32
     
@@ -7105,14 +7110,17 @@ open func clearAcceptedOwnDevices()async throws  -> UInt32  {
      * unsigned devices of our own user and of nobody else, and return how many
      * there were.
      *
-     * Messages that wait behind them are sent too. A send queue that is
-     * disabled stays so, and sends them once it is enabled.
+     * Messages that wait behind them are sent too, unless they're older than
+     * `max_age`: those are marked as failed. A send queue that is disabled
+     * stays so, and sends them once it is enabled.
      *
      * # Arguments
      *
      * * `max_age` - Messages that were queued longer ago than this are left as
      * they are, and so is what waits behind them, whatever its age. They can
-     * still be retried one by one with their send handle.
+     * still be retried one by one with their send handle. What isn't a
+     * message, such as an edit, a reaction or a vote, is retried whatever
+     * its age.
      */
 open func retryMessagesBlockedByOwnDevices(maxAge: TimeInterval)async throws  -> UInt32  {
     return
@@ -64413,7 +64421,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_matrix_sdk_ffi_checksum_method_client_set_pusher() != 23660) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_matrix_sdk_ffi_checksum_method_client_set_send_queue_max_waiting_age() != 46541) {
+    if (uniffi_matrix_sdk_ffi_checksum_method_client_set_send_queue_max_waiting_age() != 56928) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_matrix_sdk_ffi_checksum_method_client_set_user_status() != 23) {
@@ -64725,7 +64733,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_matrix_sdk_ffi_checksum_method_encryption_clear_accepted_own_devices() != 11486) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_matrix_sdk_ffi_checksum_method_encryption_retry_messages_blocked_by_own_devices() != 1535) {
+    if (uniffi_matrix_sdk_ffi_checksum_method_encryption_retry_messages_blocked_by_own_devices() != 53650) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_matrix_sdk_ffi_checksum_method_identityresethandle_auth_type() != 18545) {
