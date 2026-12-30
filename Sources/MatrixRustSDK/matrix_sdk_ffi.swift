@@ -1750,6 +1750,16 @@ public protocol ClientProtocol: AnyObject, Sendable {
     func setPusher(identifiers: PusherIdentifiers, kind: PusherKind, appDisplayName: String, deviceDisplayName: String, profileTag: String?, lang: String, append: Bool) async throws 
     
     /**
+     * Limit how old a message may be to follow by itself, once the failed
+     * message that blocked its room's send queue is retried or removed.
+     *
+     * What waits behind that message and was queued longer ago than `max_age`
+     * is marked as failed too, and must be retried or removed on its own.
+     * `None`, the default, means that there is no limit.
+     */
+    func setSendQueueMaxWaitingAge(maxAge: TimeInterval?) 
+    
+    /**
      * Set the current user's status (MSC4426 `m.status` profile field).
      *
      * Replaces any existing status. Use [`Self::clear_user_status`] to remove
@@ -4396,6 +4406,23 @@ open func setPusher(identifiers: PusherIdentifiers, kind: PusherKind, appDisplay
             liftFunc: { $0 },
             errorHandler: FfiConverterTypeClientError_lift
         )
+}
+    
+    /**
+     * Limit how old a message may be to follow by itself, once the failed
+     * message that blocked its room's send queue is retried or removed.
+     *
+     * What waits behind that message and was queued longer ago than `max_age`
+     * is marked as failed too, and must be retried or removed on its own.
+     * `None`, the default, means that there is no limit.
+     */
+open func setSendQueueMaxWaitingAge(maxAge: TimeInterval?)  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_matrix_sdk_ffi_fn_method_client_set_send_queue_max_waiting_age(
+            self.uniffiCloneHandle(),
+        FfiConverterOptionDuration.lower(maxAge),uniffiCallStatus
+    )
+}
 }
     
     /**
@@ -64384,6 +64411,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_matrix_sdk_ffi_checksum_method_client_set_pusher() != 23660) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_matrix_sdk_ffi_checksum_method_client_set_send_queue_max_waiting_age() != 46541) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_matrix_sdk_ffi_checksum_method_client_set_user_status() != 23) {
