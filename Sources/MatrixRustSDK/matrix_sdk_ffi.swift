@@ -5360,6 +5360,37 @@ public protocol EncryptionProtocol: AnyObject, Sendable {
      */
     func waitForE2eeInitializationTasks() async 
     
+    /**
+     * Accept a device of our own user although it isn't signed, so that it
+     * gets the keys of the messages we send.
+     *
+     * The homeserver is asked for the device if we don't know it yet. The
+     * device isn't marked as verified.
+     *
+     * # Arguments
+     *
+     * * `device_id` - The ID of the device.
+     * * `ed25519_key` - The device's public Ed25519 key, as unpadded base64.
+     * The device is only accepted if it has exactly this key.
+     */
+    func acceptOwnDevice(deviceId: String, ed25519Key: String) async throws  -> OwnDeviceAcceptance
+    
+    /**
+     * Take back every earlier acceptance of a device of our own user, however
+     * it was given, and return how many there were.
+     */
+    func clearAcceptedOwnDevices() async throws  -> UInt32
+    
+    /**
+     * Retry the messages, in all rooms, that couldn't be sent because of
+     * unsigned devices of our own user and of nobody else, and return how many
+     * there were.
+     *
+     * Messages that wait behind them are sent too. A send queue that is
+     * disabled stays so, and sends them once it is enabled.
+     */
+    func retryMessagesBlockedByOwnDevices() async throws  -> UInt32
+    
 }
 open class Encryption: EncryptionProtocol, @unchecked Sendable {
     fileprivate let handle: UInt64
@@ -5979,6 +6010,82 @@ open func waitForE2eeInitializationTasks()async   {
             liftFunc: { $0 },
             errorHandler: nil
             
+        )
+}
+    
+    /**
+     * Accept a device of our own user although it isn't signed, so that it
+     * gets the keys of the messages we send.
+     *
+     * The homeserver is asked for the device if we don't know it yet. The
+     * device isn't marked as verified.
+     *
+     * # Arguments
+     *
+     * * `device_id` - The ID of the device.
+     * * `ed25519_key` - The device's public Ed25519 key, as unpadded base64.
+     * The device is only accepted if it has exactly this key.
+     */
+open func acceptOwnDevice(deviceId: String, ed25519Key: String)async throws  -> OwnDeviceAcceptance  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_matrix_sdk_ffi_fn_method_encryption_accept_own_device(
+                    self.uniffiCloneHandle(),
+                    FfiConverterString.lower(deviceId),FfiConverterString.lower(ed25519Key)
+                )
+            },
+            pollFunc: ffi_matrix_sdk_ffi_rust_future_poll_rust_buffer,
+            completeFunc: ffi_matrix_sdk_ffi_rust_future_complete_rust_buffer,
+            freeFunc: ffi_matrix_sdk_ffi_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterTypeOwnDeviceAcceptance_lift,
+            errorHandler: FfiConverterTypeClientError_lift
+        )
+}
+    
+    /**
+     * Take back every earlier acceptance of a device of our own user, however
+     * it was given, and return how many there were.
+     */
+open func clearAcceptedOwnDevices()async throws  -> UInt32  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_matrix_sdk_ffi_fn_method_encryption_clear_accepted_own_devices(
+                    self.uniffiCloneHandle()
+                    
+                )
+            },
+            pollFunc: ffi_matrix_sdk_ffi_rust_future_poll_u32,
+            completeFunc: ffi_matrix_sdk_ffi_rust_future_complete_u32,
+            freeFunc: ffi_matrix_sdk_ffi_rust_future_free_u32,
+            liftFunc: FfiConverterUInt32.lift,
+            errorHandler: FfiConverterTypeClientError_lift
+        )
+}
+    
+    /**
+     * Retry the messages, in all rooms, that couldn't be sent because of
+     * unsigned devices of our own user and of nobody else, and return how many
+     * there were.
+     *
+     * Messages that wait behind them are sent too. A send queue that is
+     * disabled stays so, and sends them once it is enabled.
+     */
+open func retryMessagesBlockedByOwnDevices()async throws  -> UInt32  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_matrix_sdk_ffi_fn_method_encryption_retry_messages_blocked_by_own_devices(
+                    self.uniffiCloneHandle()
+                    
+                )
+            },
+            pollFunc: ffi_matrix_sdk_ffi_rust_future_poll_u32,
+            completeFunc: ffi_matrix_sdk_ffi_rust_future_complete_u32,
+            freeFunc: ffi_matrix_sdk_ffi_rust_future_free_u32,
+            liftFunc: FfiConverterUInt32.lift,
+            errorHandler: FfiConverterTypeClientError_lift
         )
 }
     
@@ -56416,6 +56523,15 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_matrix_sdk_ffi_checksum_method_encryption_wait_for_e2ee_initialization_tasks() != 23168) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_matrix_sdk_ffi_checksum_method_encryption_accept_own_device() != 46594) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_matrix_sdk_ffi_checksum_method_encryption_clear_accepted_own_devices() != 11313) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_matrix_sdk_ffi_checksum_method_encryption_retry_messages_blocked_by_own_devices() != 31313) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_matrix_sdk_ffi_checksum_method_identityresethandle_auth_type() != 21421) {
