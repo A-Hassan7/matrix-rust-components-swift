@@ -5196,9 +5196,27 @@ public protocol ClientBuilderProtocol: AnyObject, Sendable {
     func inMemoryStore()  -> ClientBuilder
     
     /**
+     * Back-paginate a room's history in the background to find its latest
+     * event, if there is none in the events that are known, with at most
+     * `limit` requests per room for as long as the client lives. It doesn't
+     * enable the other uses of automatic back-pagination.
+     */
+    func latestEventBackPaginationLimit(limit: UInt32)  -> ClientBuilder
+    
+    /**
      * Add a default request config to this client.
      */
     func requestConfig(config: RequestConfig)  -> ClientBuilder
+    
+    /**
+     * Set message types that only count as messages, for the latest event of a
+     * room and for its number of unread messages, if they are listed.
+     *
+     * They are all the types that start with `prefix`. The ones that count are
+     * listed in `counted`, without the prefix. An entry includes everything
+     * below it: `media` includes `media.photo`.
+     */
+    func restrictedMessageTypes(prefix: String, counted: [String])  -> ClientBuilder
     
     /**
      * Set the strategy to be used for picking recipient devices when sending
@@ -5581,6 +5599,22 @@ open func inMemoryStore() -> ClientBuilder  {
 }
     
     /**
+     * Back-paginate a room's history in the background to find its latest
+     * event, if there is none in the events that are known, with at most
+     * `limit` requests per room for as long as the client lives. It doesn't
+     * enable the other uses of automatic back-pagination.
+     */
+open func latestEventBackPaginationLimit(limit: UInt32) -> ClientBuilder  {
+    return try!  FfiConverterTypeClientBuilder_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_matrix_sdk_ffi_fn_method_clientbuilder_latest_event_back_pagination_limit(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt32.lower(limit),uniffiCallStatus
+    )
+})
+}
+    
+    /**
      * Add a default request config to this client.
      */
 open func requestConfig(config: RequestConfig) -> ClientBuilder  {
@@ -5589,6 +5623,25 @@ open func requestConfig(config: RequestConfig) -> ClientBuilder  {
     uniffi_matrix_sdk_ffi_fn_method_clientbuilder_request_config(
             self.uniffiCloneHandle(),
         FfiConverterTypeRequestConfig_lower(config),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Set message types that only count as messages, for the latest event of a
+     * room and for its number of unread messages, if they are listed.
+     *
+     * They are all the types that start with `prefix`. The ones that count are
+     * listed in `counted`, without the prefix. An entry includes everything
+     * below it: `media` includes `media.photo`.
+     */
+open func restrictedMessageTypes(prefix: String, counted: [String]) -> ClientBuilder  {
+    return try!  FfiConverterTypeClientBuilder_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_matrix_sdk_ffi_fn_method_clientbuilder_restricted_message_types(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(prefix),
+        FfiConverterSequenceString.lower(counted),uniffiCallStatus
     )
 })
 }
@@ -64592,7 +64645,13 @@ private let initializationResult: InitializationResult = {
     if (uniffi_matrix_sdk_ffi_checksum_method_clientbuilder_in_memory_store() != 16792) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_matrix_sdk_ffi_checksum_method_clientbuilder_latest_event_back_pagination_limit() != 4593) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_matrix_sdk_ffi_checksum_method_clientbuilder_request_config() != 42730) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_matrix_sdk_ffi_checksum_method_clientbuilder_restricted_message_types() != 47897) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_matrix_sdk_ffi_checksum_method_clientbuilder_room_key_recipient_strategy() != 27294) {
