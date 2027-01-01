@@ -6360,6 +6360,26 @@ public protocol EncryptionProtocol: AnyObject, Sendable {
     func resetRecoveryKey() async throws  -> String
     
     /**
+     * Create a new backup if the account lost its backup, without changing the
+     * recovery key, and upload all room keys of this device.
+     *
+     * A backup is only created if the homeserver says that there is none and
+     * backups are not switched off for the account. No backup is ever deleted.
+     *
+     * Call [`Encryption::recover()`] with the same recovery key first, not
+     * [`Encryption::recover_and_fix_backup()`], which can delete a backup.
+     * Call this method too if `recover` fails because the backup decryption
+     * key does not match the latest backup version, this device might have the
+     * right one.
+     *
+     * An error means that a step failed or that the state of the account
+     * couldn't be determined. It is always safe to call this method again. A
+     * wrong recovery key is a [`RecoveryError::SecretStorage`], a failed
+     * request is a [`RecoveryError::Client`].
+     */
+    func restoreMissingBackup(recoveryKey: String) async throws  -> MissingBackupOutcome
+    
+    /**
      * Start using dehydrated devices for this client, resolving the
      * dehydration key through Secret Storage and scheduling weekly
      * rotation.
@@ -6974,6 +6994,40 @@ open func resetRecoveryKey()async throws  -> String  {
             completeFunc: ffi_matrix_sdk_ffi_rust_future_complete_rust_buffer,
             freeFunc: ffi_matrix_sdk_ffi_rust_future_free_rust_buffer,
             liftFunc: FfiConverterString.lift,
+            errorHandler: FfiConverterTypeRecoveryError_lift
+        )
+}
+    
+    /**
+     * Create a new backup if the account lost its backup, without changing the
+     * recovery key, and upload all room keys of this device.
+     *
+     * A backup is only created if the homeserver says that there is none and
+     * backups are not switched off for the account. No backup is ever deleted.
+     *
+     * Call [`Encryption::recover()`] with the same recovery key first, not
+     * [`Encryption::recover_and_fix_backup()`], which can delete a backup.
+     * Call this method too if `recover` fails because the backup decryption
+     * key does not match the latest backup version, this device might have the
+     * right one.
+     *
+     * An error means that a step failed or that the state of the account
+     * couldn't be determined. It is always safe to call this method again. A
+     * wrong recovery key is a [`RecoveryError::SecretStorage`], a failed
+     * request is a [`RecoveryError::Client`].
+     */
+open func restoreMissingBackup(recoveryKey: String)async throws  -> MissingBackupOutcome  {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_matrix_sdk_ffi_fn_method_encryption_restore_missing_backup(
+                        self.uniffiCloneHandle(),FfiConverterString.lower(recoveryKey)
+                )
+            },
+            pollFunc: ffi_matrix_sdk_ffi_rust_future_poll_rust_buffer,
+            completeFunc: ffi_matrix_sdk_ffi_rust_future_complete_rust_buffer,
+            freeFunc: ffi_matrix_sdk_ffi_rust_future_free_rust_buffer,
+            liftFunc: FfiConverterTypeMissingBackupOutcome_lift,
             errorHandler: FfiConverterTypeRecoveryError_lift
         )
 }
@@ -42140,6 +42194,120 @@ public func FfiConverterTypeMessageType_lower(_ value: MessageType) -> RustBuffe
 
 
 
+/**
+ * What [`Encryption::restore_missing_backup()`] found or did.
+ */
+
+public enum MissingBackupOutcome: Equatable, Hashable {
+    
+    /**
+     * The homeserver had no backup. A new one has been created, its key is in
+     * secret storage, and all room keys of this device have been uploaded.
+     */
+    case restored
+    /**
+     * The homeserver has a backup and its key is in secret storage. All room
+     * keys of this device have been uploaded.
+     */
+    case backupExists
+    /**
+     * The homeserver has a backup and this device has its key, but the key
+     * could not be put into secret storage. The recovery key doesn't give
+     * access to the backup yet, call the method again.
+     */
+    case keyNotStored
+    /**
+     * The homeserver has a backup, but neither secret storage nor this device
+     * has its key. Calling the method again on this device alone doesn't help.
+     *
+     * Another device might have created the backup, and might be about to
+     * store its key.
+     */
+    case keyUnknown
+    /**
+     * Backups are switched off for the account. If this happened while the
+     * method was running, it might have created a backup before.
+     */
+    case backupsDisabled
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension MissingBackupOutcome: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeMissingBackupOutcome: FfiConverterRustBuffer {
+    typealias SwiftType = MissingBackupOutcome
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> MissingBackupOutcome {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .restored
+        
+        case 2: return .backupExists
+        
+        case 3: return .keyNotStored
+        
+        case 4: return .keyUnknown
+        
+        case 5: return .backupsDisabled
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: MissingBackupOutcome, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .restored:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .backupExists:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .keyNotStored:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .keyUnknown:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .backupsDisabled:
+            writeInt(&buf, Int32(5))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeMissingBackupOutcome_lift(_ buf: RustBuffer) throws -> MissingBackupOutcome {
+    return try FfiConverterTypeMissingBackupOutcome.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeMissingBackupOutcome_lower(_ value: MissingBackupOutcome) -> RustBuffer {
+    return FfiConverterTypeMissingBackupOutcome.lower(value)
+}
+
+
+
 
 public enum MsgLikeKind {
     
@@ -64763,6 +64931,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_matrix_sdk_ffi_checksum_method_encryption_reset_recovery_key() != 28581) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_matrix_sdk_ffi_checksum_method_encryption_restore_missing_backup() != 49502) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_matrix_sdk_ffi_checksum_method_encryption_start_dehydrated_devices() != 10913) {
