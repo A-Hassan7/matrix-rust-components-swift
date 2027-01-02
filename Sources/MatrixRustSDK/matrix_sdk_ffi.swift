@@ -17914,6 +17914,8 @@ public protocol SessionVerificationControllerProtocol: AnyObject, Sendable {
     
     /**
      * Confirm that the short auth strings match on both sides.
+     *
+     * Returns an error if there is no short auth string to confirm.
      */
     func approveVerification() async throws 
     
@@ -18053,6 +18055,8 @@ open func acknowledgeVerificationRequest(senderId: String, flowId: String)async 
     
     /**
      * Confirm that the short auth strings match on both sides.
+     *
+     * Returns an error if there is no short auth string to confirm.
      */
 open func approveVerification()async throws   {
     return
@@ -65710,7 +65714,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_matrix_sdk_ffi_checksum_method_sessionverificationcontroller_acknowledge_verification_request() != 28973) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_matrix_sdk_ffi_checksum_method_sessionverificationcontroller_approve_verification() != 26159) {
+    if (uniffi_matrix_sdk_ffi_checksum_method_sessionverificationcontroller_approve_verification() != 18144) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_matrix_sdk_ffi_checksum_method_sessionverificationcontroller_cancel_verification() != 15915) {
