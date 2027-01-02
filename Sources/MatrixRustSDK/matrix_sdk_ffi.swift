@@ -17940,6 +17940,19 @@ public protocol SessionVerificationControllerProtocol: AnyObject, Sendable {
     func requestDeviceVerification() async throws 
     
     /**
+     * Request verification from one particular device of our own user.
+     *
+     * [`Self::request_device_verification`] asks the devices that are already
+     * verified, and all of them only if there are none. This asks the given
+     * one, whether it is verified or not, and no other.
+     *
+     * Returns an error if we don't know the device, or if it is this one.
+     *
+     * - `device_id` - The ID of the device.
+     */
+    func requestOwnDeviceVerification(deviceId: String) async throws 
+    
+    /**
      * Request verification for the given user
      */
     func requestUserVerification(userId: String) async throws 
@@ -18133,6 +18146,33 @@ open func requestDeviceVerification()async throws   {
             rustFutureFunc: {
                 uniffi_matrix_sdk_ffi_fn_method_sessionverificationcontroller_request_device_verification(
                         self.uniffiCloneHandle()
+                )
+            },
+            pollFunc: ffi_matrix_sdk_ffi_rust_future_poll_void,
+            completeFunc: ffi_matrix_sdk_ffi_rust_future_complete_void,
+            freeFunc: ffi_matrix_sdk_ffi_rust_future_free_void,
+            liftFunc: { $0 },
+            errorHandler: FfiConverterTypeClientError_lift
+        )
+}
+    
+    /**
+     * Request verification from one particular device of our own user.
+     *
+     * [`Self::request_device_verification`] asks the devices that are already
+     * verified, and all of them only if there are none. This asks the given
+     * one, whether it is verified or not, and no other.
+     *
+     * Returns an error if we don't know the device, or if it is this one.
+     *
+     * - `device_id` - The ID of the device.
+     */
+open func requestOwnDeviceVerification(deviceId: String)async throws   {
+    return
+        try  await uniffiRustCallAsync(
+            rustFutureFunc: {
+                uniffi_matrix_sdk_ffi_fn_method_sessionverificationcontroller_request_own_device_verification(
+                        self.uniffiCloneHandle(),FfiConverterString.lower(deviceId)
                 )
             },
             pollFunc: ffi_matrix_sdk_ffi_rust_future_poll_void,
@@ -65727,6 +65767,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_matrix_sdk_ffi_checksum_method_sessionverificationcontroller_request_device_verification() != 1050) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_matrix_sdk_ffi_checksum_method_sessionverificationcontroller_request_own_device_verification() != 8276) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_matrix_sdk_ffi_checksum_method_sessionverificationcontroller_request_user_verification() != 35126) {
